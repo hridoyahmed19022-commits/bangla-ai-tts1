@@ -1,0 +1,36 @@
+Bangla AI TTS Studio — শুরু করার নির্দেশনা
+
+গুরুত্বপূর্ণ নিরাপত্তা:
+১) চ্যাটে প্রকাশিত পুরোনো ElevenLabs এবং OpenAI API Key দুটোই বাতিল (revoke) করুন।
+২) নতুন ElevenLabs API Key তৈরি করুন। নতুন Key কাউকে বা চ্যাটে পাঠাবেন না।
+৩) OpenAI Key এই অ্যাপের জন্য প্রয়োজন নেই; এটি কোথাও বসাবেন না।
+
+অ্যাপ কী করে:
+- ElevenLabs থেকে আপনার অ্যাকাউন্টের voice list আনে
+- বাংলা লেখা থেকে MP3 তৈরি করে
+- MP3 শুনতে ও ডাউনলোড করতে দেয়
+- HTTPS-এ deploy হলে Android Chrome থেকে Install app করা যায় (PWA)
+
+অনলাইনে চালানোর সহজ পথ:
+১) ZIP Extract করে ফাইলগুলো GitHub repository-তে আপলোড করুন।
+২) Render-এ New > Blueprint নির্বাচন করে repository যুক্ত করুন (render.yaml আছে)।
+   অথবা New > Web Service দিয়ে:
+   Build command: pip install -r requirements.txt
+   Start command: gunicorn app:app
+৩) Render-এর Environment/Secrets-এ ELEVENLABS_API_KEY নামে নতুন ElevenLabs Key যোগ করুন।
+৪) Deploy শেষ হলে Render-এর HTTPS URL খুলুন।
+৫) Android Chrome-এর menu থেকে Install app / Add to Home screen চাপুন।
+
+স্থানীয় কম্পিউটারে:
+- Python 3.10+ ইনস্টল করুন
+- pip install -r requirements.txt
+- .env.example কপি করে .env করুন
+- .env-এ ELEVENLABS_API_KEY=আপনার_নতুন_Key লিখুন
+- python app.py চালান
+- http://127.0.0.1:5000 খুলুন
+
+নোট:
+- অ্যাপটি Play Store APK নয়; এটি ইনস্টলযোগ্য ওয়েব অ্যাপ (PWA)।
+- API Key সার্ভারের environment variable-এ রাখতে হবে, HTML/JavaScript-এ নয়।
+- ElevenLabs ব্যবহারে অ্যাকাউন্টের plan/credit অনুযায়ী খরচ হতে পারে।
+- এই প্যাকেজ deploy বা live API-তে পরীক্ষা করা হয়নি; deploy এবং নতুন Key যোগ করার পর পরীক্ষা করতে হবে।

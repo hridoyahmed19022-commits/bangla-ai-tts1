@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101522">
+<meta name="description" content="বাংলা লেখা থেকে AI ভয়েস ও MP3 তৈরি করুন">
+<link rel="manifest" href="/static/manifest.webmanifest">
+<link rel="icon" href="/static/icons/icon-192.png">
+<title>Bangla AI TTS Studio</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:20px;background:#101522;color:#f5f7fb;font-family:system-ui,"Noto Sans Bengali",sans-serif}
+main{max-width:720px;margin:18px auto;padding:23px;border:1px solid #35445f;border-radius:22px;background:#1a2335}
+h1{font-size:clamp(25px,5vw,36px);margin:8px 0}p{color:#bdc8da;line-height:1.65}
+label{display:block;margin:18px 0 8px;font-weight:700}
+textarea,select,input{width:100%;padding:14px;border:1px solid #465675;border-radius:12px;background:#101827;color:white;font:inherit}
+textarea{min-height:145px;resize:vertical}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+button{padding:13px 18px;border:0;border-radius:12px;background:#9bb2ff;color:#101522;font-weight:800;font-size:16px;cursor:pointer}
+button:disabled{opacity:.6}#status{margin-top:18px;color:#ffd68a;white-space:pre-wrap}
+audio{width:100%;margin-top:18px}.small{font-size:13px;color:#9eacc3}.pill{display:inline-block;padding:5px 10px;border-radius:99px;background:#293957;color:#d4e0ff;font-size:12px}
+a{color:#b9cbff}.install{background:#d6e1ff}
+</style>
+</head>
+<body><main>
+<span class="pill">বাংলা Text to Speech</span>
+<h1>Bangla AI TTS Studio</h1>
+<p>বাংলা লেখা থেকে MP3 ভয়েস তৈরি করুন। API Key সার্ভারে নিরাপদে রাখা হয়।</p>
+<button id="install" class="install" hidden>ফোনে অ্যাপ ইনস্টল করুন</button>
+<label for="script">বাংলা লেখা</label>
+<textarea id="script" maxlength="5000">আমি তোমাকে ভালোবাসি।</textarea>
+<label for="voices">Voice নির্বাচন</label>
+<div class="row">
+<select id="voices" style="flex:1;min-width:220px"><option value="">প্রথমে Voice লোড করুন</option></select>
+<button id="load">Voice লোড</button>
+</div>
+<label for="voiceId">Voice ID (ঐচ্ছিক)</label>
+<input id="voiceId" placeholder="নিজের Voice ID লিখুন">
+<div class="row" style="margin-top:18px">
+<button id="generate">ভয়েস তৈরি করো</button>
+<span class="small">ElevenLabs ক্রেডিট/চার্জ লাগতে পারে।</span>
+</div>
+<div id="status">সার্ভারের অবস্থা পরীক্ষা হচ্ছে…</div>
+<audio id="audio" controls hidden></audio>
+<p><a id="download" hidden download="bangla_voice.mp3">MP3 ডাউনলোড</a></p>
+<p class="small">শুধু নিজের বা অনুমতিপ্রাপ্ত কণ্ঠ ব্যবহার করুন। ক্লোন করা কণ্ঠের Voice ID আগে ElevenLabs-এ তৈরি করতে হবে।</p>
+</main>
+<script>
+const el=id=>document.getElementById(id);let audioUrl=null,deferredPrompt=null;
+async function init(){try{let r=await fetch('/api/status');let d=await r.json();el('status').textContent=d.configured?'ইঞ্জিন প্রস্তুত। Voice লোড করুন।':'API Key এখনো যোগ করা হয়নি। README অনুযায়ী সেট করুন।'}catch(e){el('status').textContent='সার্ভারের সঙ্গে সংযোগ হয়নি।'}}
+el('load').onclick=async()=>{el('status').textContent='Voice লোড হচ্ছে…';try{let r=await fetch('/api/voices'),d=await r.json();if(!r.ok)throw Error(d.error);el('voices').innerHTML='<option value="">Voice নির্বাচন করুন</option>';d.voices.forEach(v=>{let o=document.createElement('option');o.value=v.voice_id;o.textContent=v.name;el('voices').appendChild(o)});el('status').textContent=d.voices.length+'টি Voice পাওয়া গেছে।'}catch(e){el('status').textContent=e.message||'Voice লোড হয়নি।'}};
+el('voices').onchange=()=>el('voiceId').value=el('voices').value;
+el('generate').onclick=async()=>{let text=el('script').value.trim(),voice_id=el('voiceId').value.trim()||el('voices').value;if(!text||!voice_id){el('status').textContent='লেখা লিখুন এবং Voice নির্বাচন করুন।';return}el('generate').disabled=true;el('status').textContent='ভয়েস তৈরি হচ্ছে…';try{let r=await fetch('/api/tts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,voice_id})});if(!r.ok){let d=await r.json();throw Error(d.error)}let b=await r.blob();if(audioUrl)URL.revokeObjectURL(audioUrl);audioUrl=URL.createObjectURL(b);el('audio').src=audioUrl;el('audio').hidden=false;el('download').href=audioUrl;el('download').hidden=false;el('status').textContent='ভয়েস তৈরি হয়েছে! শুনুন অথবা MP3 ডাউনলোড করুন।'}catch(e){el('status').textContent=e.message||'ভয়েস তৈরি হয়নি।'}finally{el('generate').disabled=false}};
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;el('install').hidden=false});
+el('install').onclick=async()=>{if(!deferredPrompt)return;deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null;el('install').hidden=true};
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/static/sw.js').catch(()=>{}))}
+init();
+</script></body></html>
